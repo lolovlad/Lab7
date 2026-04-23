@@ -1,0 +1,51 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.fl
+    container_name: lab7_server
+    command: ["poetry", "run", "python", "-m", "src.presentation.fl_server"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./models:/app/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s = socket.socket(); s.settimeout(2); s.connect(('localhost', 8080)); s.close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - fl_net
+
+  client_1:
+    build:
+      context: .
+      dockerfile: Dockerfile.fl
+    container_name: lab7_client_1
+    command: ["poetry", "run", "python", "-m", "src.presentation.fl_client", "--hospital-id", "hospital_A", "--data-path", "/app/data/hospital_A.csv", "--server-address", "server:8080"]
+    depends_on:
+      server:
+        condition: service_healthy
+    volumes:
+      - ./data/hospital_A.csv:/app/data/hospital_A.csv:ro
+    networks:
+      - fl_net
+
+  client_2:
+    build:
+      context: .
+      dockerfile: Dockerfile.fl
+    container_name: lab7_client_2
+    command: ["poetry", "run", "python", "-m", "src.presentation.fl_client", "--hospital-id", "hospital_B", "--data-path", "/app/data/hospital_B.csv", "--server-address", "server:8080"]
+    depends_on:
+      server:
+        condition: service_healthy
+    volumes:
+      - ./data/hospital_B.csv:/app/data/hospital_B.csv:ro
+    networks:
+      - fl_net
+
+networks:
+  fl_net:
+    driver: bridge
+
