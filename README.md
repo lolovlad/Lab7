@@ -11,7 +11,7 @@
 ## Требования
 
 - Python 3.11+
-- Poetry 2.x
+- Poetry 2.3.2 (или совместимая 2.x)
 - Docker Desktop
 
 ## Установка (Poetry)
@@ -20,6 +20,18 @@
 cd D:\pythonProdgect\Lab7
 poetry install
 ```
+
+## Подготовка офлайн-зависимостей для Docker (air-gapped)
+
+```powershell
+poetry run python -m scripts.prepare_wheelhouse
+```
+
+После команды должны появиться:
+- `cache/requirements.lock.txt`
+- wheel-файлы в `cache/wheels/`
+
+`Dockerfile.fl` устанавливает зависимости только через `--no-index --find-links=/wheels`.
 
 ## Проверка соответствия варианту 7
 
@@ -39,7 +51,9 @@ poetry run python -m scripts.prepare_hospital_data
 poetry run pytest
 ```
 
-Ключевой тест: `tests/test_federated_guardrail.py`.
+Ключевые тесты:
+- `tests/test_federated_guardrail.py`
+- `tests/test_model.py` (если `models/model_v1.pkl` отсутствует, тест сам вызовет `scripts.train`).
 
 ### 3) Запуск федеративного контура (3 сервиса)
 
@@ -76,6 +90,7 @@ docker compose logs client_2
 ```powershell
 cd D:\pythonProdgect\Lab7
 poetry install
+poetry run python -m scripts.prepare_wheelhouse
 poetry run python -m scripts.prepare_hospital_data
 ```
 
@@ -111,7 +126,7 @@ docker compose logs client_2
 ```
 
 Что должно быть в логах:
-- у `server`: запуск Flower server, раунд `ROUND 1`, `aggregate_fit`, итог `SUMMARY`;
+- у `server`: запуск Flower server, раунды `ROUND 1..N`, `aggregate_fit`, итог `SUMMARY`;
 - у `client_1` и `client_2`: получение `train/evaluate` и отправка ответа (`Sent reply`).
 
 ### Шаг E. Остановка стенда
@@ -125,6 +140,7 @@ docker compose down
 - **FL сервер (FedAvg + guardrail):** `src/presentation/fl_server.py`
 - **FL клиенты (NumPyClient):** `src/presentation/fl_client.py`
 - **Подготовка CSV больниц:** `scripts/prepare_hospital_data.py`
+- **Подготовка офлайн wheelhouse:** `scripts/prepare_wheelhouse.py`
 - **Оркестрация на 3 контейнера:** `docker-compose.yml`
 - **Poetry-зависимости:** `pyproject.toml`
 - **Тесты guardrail:** `tests/test_federated_guardrail.py`

@@ -15,3 +15,9 @@ def test_guardrail_rejects_oversized_vector() -> None:
     strategy = GuardedFedAvg()
     invalid = [np.zeros((1, 25), dtype=float), np.zeros((1,), dtype=float)]
     assert strategy._is_valid_update(invalid) is False
+
+
+def test_guardrail_rejects_invalid_coef_shape() -> None:
+    strategy = GuardedFedAvg()
+    invalid = [np.zeros((10,), dtype=float), np.zeros((1,), dtype=float)]
+    assert strategy._is_valid_update(invalid) is False

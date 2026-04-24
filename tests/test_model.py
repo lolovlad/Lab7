@@ -19,6 +19,13 @@ def _candidate_path() -> Path:
 @pytest.fixture(scope="module")
 def candidate_model() -> SklearnDiabetesModel:
     path = _candidate_path()
+    if not path.exists():
+        if path.as_posix() == "models/model_v1.pkl":
+            from scripts.train import main as train_main
+
+            train_main()
+        else:
+            raise FileNotFoundError(f"Candidate model not found: {path}")
     model = joblib.load(path)
     if not isinstance(model, SklearnDiabetesModel):
         raise TypeError("Candidate model type is invalid.")

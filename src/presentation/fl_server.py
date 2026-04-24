@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import cast
+import os
 
 import flwr as fl
 import numpy as np
@@ -35,12 +36,19 @@ class GuardedFedAvg(FedAvg):
         return super().aggregate_fit(server_round, valid_results, failures)
 
     def _is_valid_update(self, ndarrays: NDArrays) -> bool:
-        if len(ndarrays) < 2:
+        if len(ndarrays) != 2:
             return False
 
-        coef = np.asarray(ndarrays[0]).ravel()
-        intercept = np.asarray(ndarrays[1]).ravel()
-        return len(coef) == EXPECTED_FEATURES and len(intercept) == 1
+        coef = np.asarray(ndarrays[0], dtype=np.float64)
+        intercept = np.asarray(ndarrays[1], dtype=np.float64)
+
+        if coef.shape != (1, EXPECTED_FEATURES):
+            return False
+        if intercept.shape != (1,):
+            return False
+        if not np.isfinite(coef).all() or not np.isfinite(intercept).all():
+            return False
+        return True
 
 
 def _initial_parameters() -> fl.common.Parameters:
@@ -60,7 +68,10 @@ def main() -> None:
         initial_parameters=_initial_parameters(),
     )
 
-    config = fl.server.ServerConfig(num_rounds=1)
+    rounds = int(os.getenv("FL_NUM_ROUNDS", "3"))
+    if rounds < 1:
+        raise ValueError("FL_NUM_ROUNDS must be >= 1")
+    config = fl.server.ServerConfig(num_rounds=rounds)
     fl.server.start_server(server_address="0.0.0.0:8080", config=config, strategy=strategy)
 
 
